@@ -1,0 +1,89 @@
+name: Deploy to GitHub Pages
+
+# Builds the Godot Web export on GitHub's servers and deploys it to Pages.
+# The 35 MB engine .wasm is produced here, in CI — it never passes through
+# a local upload, so the 25 MB web-upload limit does not apply.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: "4.3-stable"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3 (headless editor binary)
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/godot"
+          cd "$HOME/godot"
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_RELEASE}_linux.x86_64" godot
+          chmod +x godot
+          ./godot --version
+
+      - name: Install Godot export templates
+        run: |
+          set -euo pipefail
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q templates.tpz
+          # The .tpz wraps everything in a templates/ folder; the version
+          # directory must hold the template files directly.
+          mv templates/* "$TEMPLATE_DIR/"
+          ls "$TEMPLATE_DIR" | grep -E '^web_' || true
+
+      - name: Import project
+        working-directory: ${{ github.workspace }}
+        run: '"$HOME/godot/godot" --headless --import'
+
+      - name: Export Web build
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          # Preset name "Web" and all its options (single-thread,
+          # extensions off, anti-annoyance html/head_include) come from
+          # export_presets.cfg. The output path is given explicitly because
+          # the preset's own export_path points outside the repo (local use).
+          "$HOME/godot/godot" --headless --export-release "Web" build/index.html
+          ls -la build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
