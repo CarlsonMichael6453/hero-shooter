@@ -415,7 +415,7 @@ func add_shield(amount: float, dur: float) -> void:
 func apply_slow(factor: float, dur: float) -> void:
 	if factor < slow_factor or slow_timer <= 0.0:
 		slow_factor = factor
-		slow_timer = maxf(slow_timer, dur)
+	slow_timer = maxf(slow_timer, dur)
 
 func apply_external_push(v: Vector3) -> void:
 	push_velocity += v

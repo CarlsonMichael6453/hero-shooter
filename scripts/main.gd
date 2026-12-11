@@ -697,6 +697,7 @@ func spawn_decoy(owner: Character) -> void:
 	d.setup(owner, owner.team, owner.facing_dir())
 	d.add_to_group("minion")
 	play_sound_at("pop", owner.global_position)
+
 func spawn_crows(owner: Character, target: Character, n: int) -> void:
 	for i in range(n):
 		var crow := Crow.new()
@@ -970,7 +971,7 @@ func _setup_sounds() -> void:
 	_sounds["splash_ink"] = _tone(500, 140, 0.2, 0.35, "sine", 0.5)
 	_sounds["crash"] = _tone(180, 60, 0.3, 0.5, "saw", 0.7)
 	_sounds["shiny"] = _tone(1560, 2093, 0.16, 0.3)
-	_sounds["crows"] = _tone(700, 500, 0.3, "saw", 0.6)
+	_sounds["crows"] = _tone(700, 500, 0.3, 0.3, "saw", 0.6)
 	_sounds["tempo"] = _tone(660, 660, 0.2, 0.3, "square")
 	_sounds["encore"] = _tone(523, 1046, 0.25, 0.3)
 	_sounds["crescendo"] = _tone(196, 392, 1.2, 0.3, "saw", 0.1)
